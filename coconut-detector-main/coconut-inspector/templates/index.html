@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coconut Quality Inspector</title>
+    <style>
+        /* All your existing CSS remains the same */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            text-align: center;
+            color: #ffcc00;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        button {
+            background: linear-gradient(to right, #ff9a00, #ff5e00);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 94, 0, 0.4);
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 94, 0, 0.6);
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .content-area {
+            display: flex;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        .preview-section, .results-section {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        h2 {
+            color: #ffcc00;
+            border-bottom: 2px solid #ff9a00;
+            padding-bottom: 10px;
+        }
+        #webcam-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        #webcam {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+        }
+        .hidden {
+            display: none;
+        }
+        .file-input {
+            margin: 20px 0;
+        }
+        .file-input input[type="file"] {
+            display: none;
+        }
+        .file-input label {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .file-input label:hover {
+            background: #45a049;
+        }
+        .result-box {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            border-left: 5px solid #ff9a00;
+        }
+        .counters {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .counter-box {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        .counter-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        .counter-label {
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        .prediction-result {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        .cracked {
+            color: #ff4d4d;
+        }
+        .good {
+            color: #4dff4d;
+        }
+        .confidence {
+            font-size: 16px;
+            color: #cccccc;
+        }
+        .reset-btn {
+            background: #d32f2f;
+            margin-top: 20px;
+        }
+        .reset-btn:hover {
+            background: #b71c1c;
+        }
+        #status {
+            text-align: center;
+            margin: 15px 0;
+            font-style: italic;
+            color: #ffcc00;
+        }
+        /* Styles for captured image preview */
+        .captured-image-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .captured-image-container h3 {
+            color: #ffcc00;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .captured-image-preview {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 10px;
+            border: 3px solid #ffcc00;
+            margin: 0 auto;
+            display: block;
+        }
+        .no-captured-image {
+            color: #aaa;
+            font-style: italic;
+            padding: 20px;
+        }
+        .captured-timestamp {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #cccccc;
+        }
+        /* New styles for sound indicator */
+        .sound-indicator {
+            display: inline-block;
+            margin-left: 10px;
+            vertical-align: middle;
+            color: #ff4d4d;
+            animation: pulse 0.5s;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🥥 Coconut Quality Inspector</h1>
+       
+        <div class="button-container">
+            <button id="upload-btn">Upload Image</button>
+            <button id="scan-btn">Scan Image</button>
+        </div>
+       
+        <div class="content-area">
+            <div class="preview-section">
+                <h2>Preview</h2>
+                <div id="status">Select an option above</div>
+               
+                <!-- Upload Section -->
+                <div id="upload-section" class="hidden">
+                    <div class="file-input">
+                        <label for="file-upload">Choose Coconut Image</label>
+                        <input type="file" id="file-upload" accept="image/*">
+                    </div>
+                    <div id="upload-preview"></div>
+                </div>
+               
+                <!-- Webcam Section -->
+                <div id="webcam-section" class="hidden">
+                    <div id="webcam-container">
+                        <video id="webcam" autoplay playsinline></video>
+                        <canvas id="canvas" class="hidden"></canvas>
+                    </div>
+                    <div id="scan-status"></div>
+                   
+                    <!-- Captured Image Preview -->
+                    <div class="captured-image-container">
+                        <h3>Last Captured Image</h3>
+                        <div id="captured-image-preview">
+                            <div class="no-captured-image">No image captured yet</div>
+                        </div>
+                        <div id="captured-timestamp" class="captured-timestamp"></div>
+                    </div>
+                </div>
+            </div>
+           
+            <div class="results-section">
+                <h2>Results</h2>
+               
+                <div id="result-container">
+                    <div class="result-box">
+                        <div id="prediction-result" class="prediction-result">No prediction yet</div>
+                        <div id="confidence" class="confidence"></div>
+                    </div>
+                </div>
+               
+                <div class="counters">
+                    <div class="counter-box">
+                        <div id="total-count" class="counter-value">0</div>
+                        <div class="counter-label">Total Coconuts</div>
+                    </div>
+                    <div class="counter-box">
+                        <div id="cracked-count" class="counter-value">0</div>
+                        <div class="counter-label">Cracked</div>
+                    </div>
+                    <div class="counter-box">
+                        <div id="good-count" class="counter-value">0</div>
+                        <div class="counter-label">Good</div>
+                    </div>
+                </div>
+               
+                <button id="reset-btn" class="reset-btn">Reset Counters</button>
+            </div>
+        </div>
+    </div>
+   
+    <script>
+        // DOM Elements
+        const uploadBtn = document.getElementById('upload-btn');
+        const scanBtn = document.getElementById('scan-btn');
+        const uploadSection = document.getElementById('upload-section');
+        const webcamSection = document.getElementById('webcam-section');
+        const fileUpload = document.getElementById('file-upload');
+        const uploadPreview = document.getElementById('upload-preview');
+        const webcam = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const status = document.getElementById('status');
+        const scanStatus = document.getElementById('scan-status');
+        const predictionResult = document.getElementById('prediction-result');
+        const confidence = document.getElementById('confidence');
+        const totalCount = document.getElementById('total-count');
+        const crackedCount = document.getElementById('cracked-count');
+        const goodCount = document.getElementById('good-count');
+        const resetBtn = document.getElementById('reset-btn');
+        const capturedImagePreview = document.getElementById('captured-image-preview');
+        const capturedTimestamp = document.getElementById('captured-timestamp');
+       
+        let stream = null;
+        let scanInterval = null;
+        let isScanning = false;
+        let lastCapturedImage = null;
+        let audioContext = null;
+       
+        // Initialize
+        updateCounters();
+       
+        // Button event listeners
+        uploadBtn.addEventListener('click', () => {
+            stopScanning();
+            uploadSection.classList.remove('hidden');
+            webcamSection.classList.add('hidden');
+            status.textContent = 'Upload a coconut image';
+            initAudioContext();
+        });
+       
+        scanBtn.addEventListener('click', () => {
+            uploadSection.classList.add('hidden');
+            webcamSection.classList.remove('hidden');
+            status.textContent = 'Scanning with webcam';
+            startWebcam();
+            initAudioContext();
+        });
+       
+        fileUpload.addEventListener('change', handleFileUpload);
+        resetBtn.addEventListener('click', resetCounters);
+       
+        // Initialize audio context
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+       
+        // Play sound for defective coconut
+        function playDefectSound() {
+            if (!audioContext) {
+                initAudioContext();
+            }
+            
+            // Create oscillator for beep sound
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.value = 800; // Higher pitch for alert
+            gainNode.gain.value = 0.3; // Not too loud
+            
+            oscillator.start();
+            
+            // Short beep sound
+            setTimeout(() => {
+                oscillator.stop();
+            }, 300);
+            
+            // Show sound indicator
+            const soundIndicator = document.createElement('span');
+            soundIndicator.className = 'sound-indicator';
+            soundIndicator.textContent = '🔊';
+            predictionResult.appendChild(soundIndicator);
+            
+            // Remove indicator after animation
+            setTimeout(() => {
+                if (soundIndicator.parentNode) {
+                    soundIndicator.parentNode.removeChild(soundIndicator);
+                }
+            }, 500);
+        }
+       
+        // File upload handler
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+           
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                uploadPreview.innerHTML = `
+                    <img src="${event.target.result}" style="max-width: 100%; border-radius: 10px; margin-top: 15px;">
+                `;
+               
+                // Send to backend for prediction
+                predictImage(file);
+            };
+            reader.readAsDataURL(file);
+        }
+       
+        // Start webcam
+        async function startWebcam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+                webcam.srcObject = stream;
+               
+                // Start scanning after a short delay
+                setTimeout(() => {
+                    startScanning();
+                }, 1000);
+            } catch (err) {
+                console.error('Error accessing webcam:', err);
+                scanStatus.textContent = 'Error accessing webcam. Please check permissions.';
+            }
+        }
+       
+        // Start scanning
+        function startScanning() {
+            if (isScanning) return;
+           
+            isScanning = true;
+            scanStatus.textContent = 'Scanning every 1.5 seconds...';
+           
+            // Clear previous captured image
+            clearCapturedImage();
+           
+            // Set interval to 1.5 seconds (1500ms)
+            scanInterval = setInterval(() => {
+                captureAndPredict();
+            }, 1500);
+           
+            // Capture first image immediately
+            captureAndPredict();
+        }
+       
+        // Stop scanning
+        function stopScanning() {
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+           
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+           
+            isScanning = false;
+            scanStatus.textContent = '';
+        }
+       
+        // Capture image from webcam and predict
+        function captureAndPredict() {
+            const context = canvas.getContext('2d');
+            canvas.width = webcam.videoWidth;
+            canvas.height = webcam.videoHeight;
+            context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+           
+            canvas.toBlob(blob => {
+                // Create a timestamp for the image
+                const timestamp = new Date().toLocaleTimeString();
+               
+                // Update last captured image
+                if (lastCapturedImage && lastCapturedImage.url) {
+                    URL.revokeObjectURL(lastCapturedImage.url);
+                }
+               
+                lastCapturedImage = {
+                    blob: blob,
+                    timestamp: timestamp,
+                    url: URL.createObjectURL(blob)
+                };
+               
+                updateCapturedImageDisplay();
+               
+                predictImage(blob);
+            }, 'image/jpeg');
+        }
+       
+        // Update captured image display
+        function updateCapturedImageDisplay() {
+            if (!lastCapturedImage) {
+                capturedImagePreview.innerHTML = '<div class="no-captured-image">No image captured yet</div>';
+                capturedTimestamp.textContent = '';
+                return;
+            }
+           
+            capturedImagePreview.innerHTML = `
+                <img src="${lastCapturedImage.url}" class="captured-image-preview" alt="Last captured coconut">
+            `;
+            capturedTimestamp.textContent = `Captured at: ${lastCapturedImage.timestamp}`;
+        }
+       
+        // Clear captured image
+        function clearCapturedImage() {
+            if (lastCapturedImage && lastCapturedImage.url) {
+                URL.revokeObjectURL(lastCapturedImage.url);
+            }
+           
+            lastCapturedImage = null;
+            updateCapturedImageDisplay();
+        }
+       
+        // Predict image using backend
+        function predictImage(imageFile) {
+            const formData = new FormData();
+            formData.append('file', imageFile);
+           
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Prediction error:', data.error);
+                    return;
+                }
+               
+                // Update UI with prediction
+                const resultClass = data.prediction === 'cracked' ? 'cracked' : 'good';
+                predictionResult.textContent = data.prediction.charAt(0).toUpperCase() + data.prediction.slice(1);
+                predictionResult.className = `prediction-result ${resultClass}`;
+                confidence.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+                
+                // Play sound if coconut is cracked
+                if (data.prediction === 'cracked') {
+                    playDefectSound();
+                }
+               
+                // Update counters
+                updateCounters(data.counters);
+            })
+            .catch(error => {
+                console.error('Error predicting image:', error);
+            });
+        }
+       
+        // Update counters display
+        function updateCounters(counters = null) {
+            if (counters) {
+                totalCount.textContent = counters.total;
+                crackedCount.textContent = counters.cracked;
+                goodCount.textContent = counters.good;
+            } else {
+                // Fetch current counters from server
+                fetch('/counters')
+                .then(response => response.json())
+                .then(data => {
+                    totalCount.textContent = data.total;
+                    crackedCount.textContent = data.cracked;
+                    goodCount.textContent = data.good;
+                })
+                .catch(error => {
+                    console.error('Error fetching counters:', error);
+                });
+            }
+        }
+       
+        // Reset counters
+        function resetCounters() {
+            fetch('/reset', {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                updateCounters();
+                predictionResult.textContent = 'Counters reset';
+                predictionResult.className = 'prediction-result';
+                confidence.textContent = '';
+            })
+            .catch(error => {
+                console.error('Error resetting counters:', error);
+            });
+        }
+    </script>
+</body>
+</html>
